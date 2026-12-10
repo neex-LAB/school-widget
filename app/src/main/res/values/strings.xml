@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Школа · Виджет</string>
+    <string name="widget_description">Текущий урок и время до звонка</string>
+    <string name="edit_schedule">Редактировать расписание</string>
+    <string name="save">Сохранить</string>
+    <string name="add_lesson">Добавить урок</string>
+    <string name="refresh_widget">Обновить виджет</string>
+    <string name="exact_alarm">Разрешить точные будильники</string>
+    <string name="today">Сегодня</string>
+    <string name="no_lessons">Уроков нет</string>
+    <string name="time_hint">08:30</string>
+    <string name="lesson_hint">Название урока</string>
+    <string name="hint_main">Виджет показывает текущий урок и обратный отсчёт. Расписание можно изменить вручную.</string>
+</resources>
