@@ -42,11 +42,11 @@ object ScheduleCalculator {
             val after = today.firstOrNull { it.startMs >= current.endMs }
             return WidgetState(
                 dayLabel = dayLabel,
-                title = current.lesson.name.ifBlank { "Урок" },
+                title = label(current.lesson),
                 countdownLabel = "До звонка",
                 countdownMillis = max(0L, current.endMs - nowMs),
                 status = "${formatTime(current.startMs)} – ${formatTime(current.endMs)}",
-                next = after?.let { "Далее: ${it.lesson.name}" } ?: "Последний урок сегодня",
+                next = after?.let { "Далее: ${label(it.lesson)}" } ?: "Последний урок сегодня",
                 nextBoundary = current.endMs
             )
         }
@@ -57,15 +57,15 @@ object ScheduleCalculator {
             val following = today.firstOrNull { it.startMs > upcoming.startMs }
             return WidgetState(
                 dayLabel = dayLabel,
-                title = if (isBreak) "Перемена" else upcoming.lesson.name.ifBlank { "Урок" },
+                title = if (isBreak) "Перемена" else label(upcoming.lesson),
                 countdownLabel = if (isBreak) "До урока" else "Начало через",
                 countdownMillis = max(0L, upcoming.startMs - nowMs),
                 status = if (isBreak) {
-                    "Следующий: ${upcoming.lesson.name} · ${formatTime(upcoming.startMs)}"
+                    "Следующий: ${label(upcoming.lesson)} · ${formatTime(upcoming.startMs)}"
                 } else {
                     "${formatTime(upcoming.startMs)} – ${formatTime(upcoming.endMs)}"
                 },
-                next = following?.let { "Далее: ${it.lesson.name}" } ?: "Последний урок сегодня",
+                next = following?.let { "Далее: ${label(it.lesson)}" } ?: "Последний урок сегодня",
                 nextBoundary = upcoming.startMs
             )
         }
@@ -82,10 +82,15 @@ object ScheduleCalculator {
             countdownLabel = null,
             countdownMillis = 0L,
             status = if (weekend) "Хорошего дня" else "Все уроки на сегодня позади",
-            next = next?.let { "Следующий: ${it.lesson.name} в ${formatTime(it.startMs)}" }
+            next = next?.let { "Следующий: ${label(it.lesson)} в ${formatTime(it.startMs)}" }
                 ?: "Расписание не задано",
             nextBoundary = next?.startMs
         )
+    }
+
+    private fun label(lesson: Lesson): String {
+        val name = lesson.name.ifBlank { "Урок" }
+        return if (lesson.room.isBlank()) name else "$name · каб. ${lesson.room}"
     }
 
     fun formatTime(millis: Long): String =

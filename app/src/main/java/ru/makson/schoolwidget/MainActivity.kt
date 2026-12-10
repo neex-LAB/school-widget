@@ -73,8 +73,9 @@ class MainActivity : Activity() {
         for (lesson in today) {
             val current = now >= lesson.startMs && now < lesson.endMs
             container.addView(TextView(this).apply {
+                val room = if (lesson.lesson.room.isBlank()) "" else " · каб. ${lesson.lesson.room}"
                 text = "${ScheduleCalculator.formatTime(lesson.startMs)} – " +
-                    "${ScheduleCalculator.formatTime(lesson.endMs)}    ${lesson.lesson.name}"
+                    "${ScheduleCalculator.formatTime(lesson.endMs)}    ${lesson.lesson.name}$room"
                 textSize = 15f
                 setTextColor(if (current) Color.BLACK else Color.WHITE)
                 setPadding(dp(12), dp(10), dp(12), dp(10))

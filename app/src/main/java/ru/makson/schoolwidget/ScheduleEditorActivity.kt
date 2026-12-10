@@ -21,7 +21,8 @@ class ScheduleEditorActivity : Activity() {
         val root: View,
         val name: EditText,
         val start: EditText,
-        val end: EditText
+        val end: EditText,
+        val room: EditText
     )
 
     private companion object {
@@ -67,7 +68,7 @@ class ScheduleEditorActivity : Activity() {
             collectCurrentDay()
             val index = days.indexOfFirst { it.day == currentDay }
             val existing = if (index >= 0) days[index].lessons else emptyList()
-            val updated = DaySchedule(currentDay, existing + Lesson("", "08:30", "09:15"))
+            val updated = DaySchedule(currentDay, existing + Lesson("", "08:30", "09:15", ""))
             if (index >= 0) days[index] = updated else days.add(updated)
             renderDay()
         }
@@ -81,7 +82,8 @@ class ScheduleEditorActivity : Activity() {
             Lesson(
                 row.name.text.toString().trim(),
                 row.start.text.toString().trim(),
-                row.end.text.toString().trim()
+                row.end.text.toString().trim(),
+                row.room.text.toString().trim()
             )
         }
         val index = days.indexOfFirst { it.day == currentDay }
@@ -115,20 +117,10 @@ class ScheduleEditorActivity : Activity() {
             ).apply { topMargin = dp(8) }
         }
 
-        val name = EditText(this).apply {
-            hint = getString(R.string.lesson_hint)
-            setText(lesson.name)
-            isSingleLine = true
-            inputType = InputType.TYPE_CLASS_TEXT
-            setTextColor(Color.WHITE)
-            setHintTextColor(Color.GRAY)
-            setBackgroundColor(Color.TRANSPARENT)
-            setPadding(dp(6), dp(8), dp(6), dp(8))
-            layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 3f)
-        }
-
-        val start = timeField(lesson.start, 1.2f)
-        val end = timeField(lesson.end, 1.2f)
+        val name = textField(lesson.name, getString(R.string.lesson_hint), 2.4f)
+        val start = textField(lesson.start, getString(R.string.time_hint), 1.1f)
+        val end = textField(lesson.end, getString(R.string.time_hint), 1.1f)
+        val room = textField(lesson.room, "каб.", 0.8f)
 
         val delete = TextView(this).apply {
             text = "×"
@@ -137,7 +129,7 @@ class ScheduleEditorActivity : Activity() {
             setPadding(dp(10), dp(4), dp(6), dp(4))
         }
 
-        val row = RowViews(root, name, start, end)
+        val row = RowViews(root, name, start, end, room)
         delete.setOnClickListener {
             rowsContainer.removeView(root)
             rows.remove(row)
@@ -146,13 +138,14 @@ class ScheduleEditorActivity : Activity() {
         root.addView(name)
         root.addView(start)
         root.addView(end)
+        root.addView(room)
         root.addView(delete)
         rowsContainer.addView(root)
         rows.add(row)
     }
 
-    private fun timeField(value: String, weight: Float): EditText = EditText(this).apply {
-        hint = getString(R.string.time_hint)
+    private fun textField(value: String, hint: String, weight: Float): EditText = EditText(this).apply {
+        this.hint = hint
         setText(value)
         isSingleLine = true
         inputType = InputType.TYPE_CLASS_TEXT

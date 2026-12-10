@@ -4,7 +4,7 @@ import android.content.Context
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Lesson(val name: String, val start: String, val end: String)
+data class Lesson(val name: String, val start: String, val end: String, val room: String = "")
 
 data class DaySchedule(val day: Int, val lessons: List<Lesson>)
 
@@ -12,43 +12,50 @@ object ScheduleStore {
     private const val PREFS_NAME = "school_widget"
     private const val KEY_DAYS = "days_json"
 
-    // Demo data. Replace with the real timetable from "Моя школа" once it is provided.
+    // Timetable transcribed from the "Моя школа" screenshots (Максим Фелькер).
+    // Bell schedule: 09:00-09:40, 09:55-10:35, 10:55-11:35, 11:50-12:30,
+    //                12:45-13:25, 13:35-14:15, 14:20-15:00.
     private val demoDays: List<DaySchedule> = listOf(
         1 to listOf(
-            Lesson("Математика", "08:30", "09:15"),
-            Lesson("Русский язык", "09:25", "10:10"),
-            Lesson("Литература", "10:20", "11:05"),
-            Lesson("Физика", "11:20", "12:05"),
-            Lesson("Информатика", "12:15", "13:00"),
-            Lesson("Физкультура", "13:10", "13:55")
+            Lesson("Музыка", "09:00", "09:40", "32"),
+            Lesson("История", "09:55", "10:35", "19"),
+            Lesson("Химия", "10:55", "11:35", "28"),
+            Lesson("Основы безопасности и защиты Родины", "11:50", "12:30", "72"),
+            Lesson("Иностранный (английский) язык", "12:45", "13:25", "20"),
+            Lesson("История", "13:35", "14:15", "19"),
+            Lesson("Литература", "14:20", "15:00", "33")
         ),
         2 to listOf(
-            Lesson("Математика", "08:30", "09:15"),
-            Lesson("Русский язык", "09:25", "10:10"),
-            Lesson("История", "10:20", "11:05"),
-            Lesson("Химия", "11:20", "12:05"),
-            Lesson("Английский язык", "12:15", "13:00")
+            Lesson("Русский язык", "09:00", "09:40", "33"),
+            Lesson("Физика", "09:55", "10:35", "27"),
+            Lesson("Химия", "10:55", "11:35", "28"),
+            Lesson("Основы безопасности и защиты Родины", "11:50", "12:30", "72"),
+            Lesson("Биология", "12:45", "13:25", "28"),
+            Lesson("Информатика", "13:35", "14:15", "14"),
+            Lesson("Черчение", "14:20", "15:00", "32")
         ),
         3 to listOf(
-            Lesson("Биология", "08:30", "09:15"),
-            Lesson("Математика", "09:25", "10:10"),
-            Lesson("География", "10:20", "11:05"),
-            Lesson("Русский язык", "11:20", "12:05"),
-            Lesson("Информатика", "12:15", "13:00")
+            Lesson("Музыка", "09:00", "09:40", "32"),
+            Lesson("История", "09:55", "10:35", "19"),
+            Lesson("Алгебра", "10:55", "11:35", "31"),
+            Lesson("Химия", "11:50", "12:30", "28"),
+            Lesson("География", "12:45", "13:25", "30"),
+            Lesson("Русский язык", "13:35", "14:15", "33"),
+            Lesson("Иностранный (английский) язык", "14:20", "15:00", "20")
         ),
         4 to listOf(
-            Lesson("Физика", "08:30", "09:15"),
-            Lesson("Английский язык", "09:25", "10:10"),
-            Lesson("Математика", "10:20", "11:05"),
-            Lesson("Литература", "11:20", "12:05"),
-            Lesson("Обществознание", "12:15", "13:00")
+            Lesson("Русский язык", "09:00", "09:40", "33"),
+            Lesson("Физика", "09:55", "10:35", "27"),
+            Lesson("География", "10:55", "11:35", "30"),
+            Lesson("Геометрия", "11:50", "12:30", "31"),
+            Lesson("Биология", "12:45", "13:25", "28")
         ),
         5 to listOf(
-            Lesson("Русский язык", "08:30", "09:15"),
-            Lesson("Математика", "09:25", "10:10"),
-            Lesson("История", "10:20", "11:05"),
-            Lesson("Химия", "11:20", "12:05"),
-            Lesson("Физкультура", "12:15", "13:00")
+            Lesson("Литература", "09:55", "10:35", "33"),
+            Lesson("Алгебра", "10:55", "11:35", "31"),
+            Lesson("Иностранный (английский) язык", "11:50", "12:30", "31"),
+            Lesson("Вероятность и статистика", "12:45", "13:25", "31"),
+            Lesson("Труд (технология)", "13:35", "14:15", "12")
         ),
         6 to emptyList(),
         7 to emptyList()
@@ -82,6 +89,7 @@ object ScheduleStore {
                         .put("name", lesson.name)
                         .put("start", lesson.start)
                         .put("end", lesson.end)
+                        .put("room", lesson.room)
                 )
             }
             array.put(JSONObject().put("day", day.day).put("lessons", lessonsArray))
@@ -104,7 +112,8 @@ object ScheduleStore {
                         Lesson(
                             lesson.optString("name"),
                             lesson.optString("start"),
-                            lesson.optString("end")
+                            lesson.optString("end"),
+                            lesson.optString("room")
                         )
                     )
                 }
