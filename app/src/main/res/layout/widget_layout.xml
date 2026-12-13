@@ -15,10 +15,11 @@
         android:scaleType="fitXY"
         android:src="@drawable/bg_midnight" />
 
-    <View
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/press_overlay" />
+        android:background="@drawable/press_overlay"
+        android:contentDescription="@null" />
 
     <ImageView
         android:id="@+id/widget_accent"
@@ -56,10 +57,11 @@
                 android:textSize="11sp"
                 android:textStyle="bold" />
 
-            <View
+            <TextView
                 android:layout_width="0dp"
                 android:layout_height="1dp"
-                android:layout_weight="1" />
+                android:layout_weight="1"
+                android:text="" />
 
             <ImageView
                 android:id="@+id/widget_phase_dot"

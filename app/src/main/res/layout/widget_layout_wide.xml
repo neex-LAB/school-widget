@@ -14,10 +14,11 @@
         android:scaleType="fitXY"
         android:src="@drawable/bg_midnight" />
 
-    <View
+    <ImageView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/press_overlay" />
+        android:background="@drawable/press_overlay"
+        android:contentDescription="@null" />
 
     <ImageView
         android:id="@+id/widget_accent"
@@ -104,12 +105,13 @@
 
         </LinearLayout>
 
-        <View
+        <ImageView
             android:layout_width="1dp"
             android:layout_height="match_parent"
             android:layout_marginStart="12dp"
             android:layout_marginEnd="12dp"
-            android:background="@drawable/divider" />
+            android:background="@drawable/divider"
+            android:contentDescription="@null" />
 
         <LinearLayout
             android:layout_width="0dp"

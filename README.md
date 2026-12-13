@@ -2,7 +2,7 @@
 
 ![Темы и состояния виджета](docs/showcase.png)
 
-> **Скачать APK:** [последняя версия v1.1.1 (app-debug.apk)](https://github.com/neex-LAB/school-widget/releases/latest/download/app-debug.apk)
+> **Скачать APK:** [последняя версия v1.1.2 (app-debug.apk)](https://github.com/neex-LAB/school-widget/releases/latest/download/app-debug.apk)
 > Откройте ссылку на телефоне — файл скачается сразу. Если браузер просит разрешение на установку неизвестных приложений, разрешите его в настройках.
 
 Виджет школьного расписания для главного экрана: текущий урок, время до звонка,
