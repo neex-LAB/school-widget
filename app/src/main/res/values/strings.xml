@@ -1,15 +1,55 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Школа · Виджет</string>
-    <string name="widget_description">Текущий урок и время до звонка</string>
-    <string name="edit_schedule">Редактировать расписание</string>
+    <string name="widget_description">Урок, время до звонка и расписание на сегодня</string>
+    <string name="widget_next_label">ДАЛЬШЕ</string>
+
+    <string name="main_title">Расписание</string>
+    <string name="main_subtitle">Всё, что нужно между звонками</string>
+    <string name="section_widget">ВАШ ВИДЖЕТ</string>
+    <string name="live_badge">живой</string>
+    <string name="hint_preview">Такой виджет появится на главном экране. Нажмите на него, чтобы вернуться сюда.</string>
+    <string name="section_theme">ТЕМА</string>
+    <string name="section_today">СЕГОДНЯ</string>
+    <string name="section_day">ДЕНЬ</string>
+    <string name="section_lessons">УРОКИ</string>
+
+    <string name="editor_title">Редактирование</string>
+    <string name="editor_subtitle">Выберите день, поправьте уроки и сохраните — виджет обновится сразу.</string>
+    <string name="editor_empty">Здесь пока пусто. Нажмите «Добавить урок».</string>
+    <string name="hint_editor">Время в формате 08:30. Без названия урок покажется как «Урок». Конец раньше начала — урок до следующего дня.</string>
+    <string name="lessons_count">Уроков: %1$d</string>
+
+    <string name="edit_schedule">Изменить расписание</string>
     <string name="save">Сохранить</string>
     <string name="add_lesson">Добавить урок</string>
-    <string name="refresh_widget">Обновить виджет</string>
-    <string name="exact_alarm">Разрешить точные будильники</string>
+    <string name="refresh_widget">Обновить</string>
+    <string name="exact_alarm">Точное время</string>
     <string name="today">Сегодня</string>
     <string name="no_lessons">Уроков нет</string>
     <string name="time_hint">08:30</string>
     <string name="lesson_hint">Название урока</string>
-    <string name="hint_main">Виджет показывает текущий урок и обратный отсчёт. Расписание можно изменить вручную.</string>
+    <string name="room_hint">каб.</string>
+    <string name="delete_lesson">Удалить урок</string>
+
+    <string name="theme_midnight">Полночь</string>
+    <string name="theme_graphite">Графит</string>
+    <string name="theme_lavender">Лаванда</string>
+    <string name="theme_mint">Мята</string>
+
+    <string name="phase_lesson">УРОК</string>
+    <string name="phase_break">ПЕРЕМЕНА</string>
+    <string name="phase_before">СКОРО</string>
+    <string name="phase_done">ГОТОВО</string>
+    <string name="phase_weekend">ВЫХОДНОЙ</string>
+    <string name="phase_empty">НЕТ УРОКОВ</string>
+
+    <string name="hint_empty_main">Нажмите «Изменить расписание», чтобы добавить уроки.</string>
+    <string name="cancel">Отмена</string>
+    <string name="hint_main">Виджет показывает текущий урок и время до звонка. Расписание и тему можно изменить здесь.</string>
+    <string name="refresh_done">Обновлено только что</string>
+    <string name="saved_done">Сохранено</string>
+    <string name="alarms_ready">Точные будильники уже разрешены</string>
+    <string name="alarms_old">На этой версии Android разрешение не требуется</string>
+    <string name="error_time">Проверьте время: %1$s – %2$s (нужен формат 08:30, конец позже начала)</string>
 </resources>

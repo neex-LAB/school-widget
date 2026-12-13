@@ -1,8 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- Legacy names kept for compatibility -->
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
     <color name="gray">#FFAAAAAA</color>
     <color name="dark_gray">#FF666666</color>
     <color name="border">#FF444444</color>
+
+    <!-- App palette -->
+    <color name="app_background">#FF0B1020</color>
+    <color name="surface">#FF141A2B</color>
+    <color name="surface_raised">#FF1B2338</color>
+    <color name="surface_sunken">#FF0E1322</color>
+    <color name="text_primary">#FFF5F7FF</color>
+    <color name="text_secondary">#FFA8B2CC</color>
+    <color name="text_tertiary">#FF8792AE</color>
+    <color name="accent">#FF5EEAD4</color>
+    <color name="accent_soft">#FF1C3B3A</color>
+    <color name="outline">#FF2A3350</color>
+    <color name="danger">#FFF87171</color>
 </resources>

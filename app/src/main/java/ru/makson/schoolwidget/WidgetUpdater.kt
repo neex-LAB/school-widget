@@ -1,93 +1,72 @@
 package ru.makson.schoolwidget
 
-import android.app.AlarmManager
 import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
-import android.os.Build
-import android.os.SystemClock
-import android.view.View
-import android.widget.RemoteViews
-import kotlin.math.max
+import android.view.ViewGroup
 
 object WidgetUpdater {
-    const val ACTION_REFRESH = "ru.makson.schoolwidget.REFRESH"
-    private const val REQUEST_CODE = 42
+    private const val REQUEST_OPEN_APP = 100
 
-    fun updateAll(context: Context) {
+    fun updateAll(context: Context, reschedule: Boolean = true) {
         val manager = AppWidgetManager.getInstance(context)
         val ids = manager.getAppWidgetIds(ComponentName(context, SchoolWidgetProvider::class.java))
-        update(context, manager, ids)
+        if (ids.isEmpty()) {
+            if (reschedule) AlarmScheduler.cancel(context)
+            return
+        }
+        // Одно состояние на обновление: рендер и будильник не должны расходиться.
+        val state = ScheduleCalculator.compute(ScheduleStore.load(context))
+        update(context, manager, ids, state)
+        if (reschedule) AlarmScheduler.schedule(context, state.nextBoundary)
     }
 
-    fun update(context: Context, manager: AppWidgetManager, ids: IntArray) {
+    fun update(
+        context: Context,
+        manager: AppWidgetManager,
+        ids: IntArray,
+        state: WidgetState = ScheduleCalculator.compute(ScheduleStore.load(context))
+    ) {
         if (ids.isEmpty()) return
-        val state = ScheduleCalculator.compute(ScheduleStore.load(context))
+        val theme = ThemeStore.load(context)
 
         for (id in ids) {
-            val views = RemoteViews(context.packageName, R.layout.widget_layout)
-            views.setTextViewText(R.id.widget_day, state.dayLabel)
-            views.setTextViewText(R.id.widget_title, state.title)
-            views.setTextViewText(R.id.widget_status, state.status)
+            val options = manager.getAppWidgetOptions(id)
+            val minHeight = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 130)
+            val minWidth = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 260)
+            val compact = minHeight < 140
+            val wide = minWidth >= 400
 
-            if (state.countdownLabel != null && state.countdownMillis > 0) {
-                views.setViewVisibility(R.id.widget_timer, View.VISIBLE)
-                // Chronometer.setCountDown is a @RemotableViewMethod (API 24+), so it
-                // can be invoked from RemoteViews. System ticks it every second.
-                views.setBoolean(R.id.widget_timer, "setCountDown", true)
-                views.setChronometer(
-                    R.id.widget_timer,
-                    SystemClock.elapsedRealtime() + state.countdownMillis,
-                    "${state.countdownLabel} %s",
-                    true
-                )
+            val views = WidgetRenderer.buildViews(context, state, theme, compact, wide)
+            val target = if (state.phase == WidgetPhase.EMPTY) {
+                ScheduleEditorActivity::class.java
             } else {
-                views.setViewVisibility(R.id.widget_timer, View.GONE)
+                MainActivity::class.java
             }
-
-            if (state.next.isBlank()) {
-                views.setViewVisibility(R.id.widget_next, View.GONE)
-            } else {
-                views.setViewVisibility(R.id.widget_next, View.VISIBLE)
-                views.setTextViewText(R.id.widget_next, state.next)
-            }
-
             val openApp = PendingIntent.getActivity(
                 context,
-                0,
-                Intent(context, MainActivity::class.java),
+                REQUEST_OPEN_APP,
+                Intent(context, target),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_root, openApp)
             manager.updateAppWidget(id, views)
         }
-
-        scheduleNext(context, state.nextBoundary)
     }
 
-    private fun scheduleNext(context: Context, boundaryMs: Long?) {
-        if (boundaryMs == null) return
-        val triggerAt = maxOf(boundaryMs + 1_000L, System.currentTimeMillis() + 1_000L)
-        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
-        val intent = Intent(context, WidgetRefreshReceiver::class.java)
-        val pendingIntent = PendingIntent.getBroadcast(
+    /** Живой предпросмотр: тот же RemoteViews, что уходит на главный экран. */
+    fun renderPreview(context: Context, container: ViewGroup) {
+        val state = ScheduleCalculator.compute(ScheduleStore.load(context))
+        val views = WidgetRenderer.buildViews(
             context,
-            REQUEST_CODE,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            state,
+            ThemeStore.load(context),
+            compact = false,
+            wide = false
         )
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                !alarmManager.canScheduleExactAlarms()
-            ) {
-                alarmManager.setWindow(AlarmManager.RTC_WAKEUP, triggerAt, 60_000L, pendingIntent)
-            } else {
-                alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent)
-            }
-        } catch (e: SecurityException) {
-            alarmManager.setWindow(AlarmManager.RTC_WAKEUP, triggerAt, 60_000L, pendingIntent)
-        }
+        container.removeAllViews()
+        container.addView(views.apply(context, container))
     }
 }

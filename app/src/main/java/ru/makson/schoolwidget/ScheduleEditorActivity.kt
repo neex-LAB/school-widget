@@ -1,19 +1,17 @@
 package ru.makson.schoolwidget
 
 import android.app.Activity
-import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.text.InputType
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.View
 import android.view.ViewGroup
-import android.widget.AdapterView
-import android.widget.ArrayAdapter
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
+import java.time.LocalDate
 
 class ScheduleEditorActivity : Activity() {
 
@@ -25,7 +23,10 @@ class ScheduleEditorActivity : Activity() {
         val room: EditText
     )
 
+    private data class ValidationError(val day: Int, val message: String)
+
     private companion object {
+        val DAY_SHORT = arrayOf("ПН", "ВТ", "СР", "ЧТ", "ПТ", "СБ", "ВС")
         val DAY_NAMES = arrayOf(
             "Понедельник", "Вторник", "Среда", "Четверг",
             "Пятница", "Суббота", "Воскресенье"
@@ -34,10 +35,9 @@ class ScheduleEditorActivity : Activity() {
     }
 
     private lateinit var days: MutableList<DaySchedule>
-    private lateinit var rowsContainer: LinearLayout
-    private lateinit var spinner: Spinner
-    private var currentDay = 1
+    private var currentDay = LocalDate.now().dayOfWeek.value
     private val rows = mutableListOf<RowViews>()
+    private val chips = mutableListOf<TextView>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -49,22 +49,9 @@ class ScheduleEditorActivity : Activity() {
         }
         days.sortBy { it.day }
 
-        rowsContainer = findViewById(R.id.lessonRows)
-        spinner = findViewById(R.id.daySpinner)
-        val adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, DAY_NAMES)
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-        spinner.adapter = adapter
-        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
-                collectCurrentDay()
-                currentDay = position + 1
-                renderDay()
-            }
+        buildChips()
 
-            override fun onNothingSelected(parent: AdapterView<*>) = Unit
-        }
-
-        findViewById<Button>(R.id.addButton).setOnClickListener {
+        findViewById<View>(R.id.addButton).setOnClickListener {
             collectCurrentDay()
             val index = days.indexOfFirst { it.day == currentDay }
             val existing = if (index >= 0) days[index].lessons else emptyList()
@@ -73,8 +60,48 @@ class ScheduleEditorActivity : Activity() {
             renderDay()
         }
 
-        findViewById<Button>(R.id.saveButton).setOnClickListener { save() }
+        findViewById<View>(R.id.saveButton).setOnClickListener { save() }
         renderDay()
+    }
+
+    private fun buildChips() {
+        val container = findViewById<LinearLayout>(R.id.dayChips)
+        for (day in 1..7) {
+            val chip = TextView(this).apply {
+                text = DAY_SHORT[day - 1]
+                textSize = 13f
+                gravity = android.view.Gravity.CENTER
+                minWidth = dp(52)
+                minHeight = dp(42)
+                setPadding(dp(10), dp(8), dp(10), dp(8))
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = dp(6) }
+                setOnClickListener {
+                    collectCurrentDay()
+                    currentDay = day
+                    renderDay()
+                }
+            }
+            chip.tag = day
+            chips.add(chip)
+            container.addView(chip)
+        }
+    }
+
+    private fun renderChips() {
+        chips.forEach { chip ->
+            val day = chip.tag as Int
+            val selected = day == currentDay
+            chip.setTextColor(if (selected) 0xFF0B1020.toInt() else getColor(R.color.text_primary))
+            chip.background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = dp(10).toFloat()
+                setColor(if (selected) getColor(R.color.accent) else getColor(R.color.surface_raised))
+                setStroke(dp(1), if (selected) getColor(R.color.accent) else getColor(R.color.outline))
+            }
+        }
     }
 
     private fun collectCurrentDay() {
@@ -92,88 +119,129 @@ class ScheduleEditorActivity : Activity() {
     }
 
     private fun renderDay() {
-        rowsContainer.removeAllViews()
+        val container = findViewById<LinearLayout>(R.id.lessonRows)
+        container.removeAllViews()
         rows.clear()
 
         val lessons = days.firstOrNull { it.day == currentDay }?.lessons.orEmpty()
-        if (lessons.isEmpty()) {
-            rowsContainer.addView(TextView(this).apply {
-                text = "Нет уроков — нажмите «Добавить урок»."
-                textSize = 14f
-                setTextColor(Color.GRAY)
-                setPadding(dp(4), dp(12), dp(4), dp(12))
-            })
-            return
-        }
-        for (lesson in lessons) addRow(lesson)
+        findViewById<TextView>(R.id.emptyHint).visibility =
+            if (lessons.isEmpty()) View.VISIBLE else View.GONE
+        findViewById<TextView>(R.id.lessonCount).text =
+            getString(R.string.lessons_count, lessons.size)
+        findViewById<TextView>(R.id.validationHint).visibility = View.GONE
+        renderChips()
+
+        for ((index, lesson) in lessons.withIndex()) addRow(index, lesson)
     }
 
-    private fun addRow(lesson: Lesson) {
-        val root = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(8) }
-        }
+    private fun addRow(index: Int, lesson: Lesson) {
+        val root = layoutInflater.inflate(
+            R.layout.editor_lesson_row,
+            findViewById(R.id.lessonRows),
+            false
+        ) as LinearLayout
+        root.findViewById<TextView>(R.id.row_number).text = (index + 1).toString()
 
-        val name = textField(lesson.name, getString(R.string.lesson_hint), 2.4f)
-        val start = textField(lesson.start, getString(R.string.time_hint), 1.1f)
-        val end = textField(lesson.end, getString(R.string.time_hint), 1.1f)
-        val room = textField(lesson.room, "каб.", 0.8f)
-
-        val delete = TextView(this).apply {
-            text = "×"
-            textSize = 24f
-            setTextColor(Color.WHITE)
-            setPadding(dp(10), dp(4), dp(6), dp(4))
-        }
+        val name = root.findViewById<EditText>(R.id.row_name)
+        val start = root.findViewById<EditText>(R.id.row_start)
+        val end = root.findViewById<EditText>(R.id.row_end)
+        val room = root.findViewById<EditText>(R.id.row_room)
+        name.setText(lesson.name)
+        start.setText(lesson.start)
+        end.setText(lesson.end)
+        room.setText(lesson.room)
 
         val row = RowViews(root, name, start, end, room)
-        delete.setOnClickListener {
-            rowsContainer.removeView(root)
+        root.findViewById<View>(R.id.row_delete).setOnClickListener {
+            findViewById<LinearLayout>(R.id.lessonRows).removeView(root)
             rows.remove(row)
+            collectCurrentDay()
+            renderDay()
         }
 
-        root.addView(name)
-        root.addView(start)
-        root.addView(end)
-        root.addView(room)
-        root.addView(delete)
-        rowsContainer.addView(root)
+        val watcher = object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) = Unit
+            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) = Unit
+            override fun afterTextChanged(s: Editable?) {
+                row.name.setBackgroundResource(R.drawable.field_bg)
+                row.start.setBackgroundResource(R.drawable.field_bg)
+                row.end.setBackgroundResource(R.drawable.field_bg)
+            }
+        }
+        name.addTextChangedListener(watcher)
+        start.addTextChangedListener(watcher)
+        end.addTextChangedListener(watcher)
+
+        findViewById<LinearLayout>(R.id.lessonRows).addView(root)
         rows.add(row)
     }
 
-    private fun textField(value: String, hint: String, weight: Float): EditText = EditText(this).apply {
-        this.hint = hint
-        setText(value)
-        isSingleLine = true
-        inputType = InputType.TYPE_CLASS_TEXT
-        setTextColor(Color.WHITE)
-        setHintTextColor(Color.GRAY)
-        setBackgroundColor(Color.TRANSPARENT)
-        setPadding(dp(4), dp(8), dp(4), dp(8))
-        layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, weight)
-    }
-
     private fun save() {
+        val saveButton = findViewById<View>(R.id.saveButton)
+        saveButton.isEnabled = false
         collectCurrentDay()
-        for (day in days) {
-            for (lesson in day.lessons) {
-                if (!lesson.start.matches(TIME_REGEX) || !lesson.end.matches(TIME_REGEX)) {
-                    Toast.makeText(
-                        this,
-                        "Проверьте время: ${lesson.start} – ${lesson.end} (формат 08:30)",
-                        Toast.LENGTH_LONG
-                    ).show()
-                    return
-                }
+        val error = validate()
+        if (error != null) {
+            currentDay = error.day
+            renderDay()
+            findViewById<TextView>(R.id.validationHint).apply {
+                text = error.message
+                visibility = View.VISIBLE
             }
+            markInvalidRows()
+            saveButton.isEnabled = true
+            return
         }
         ScheduleStore.save(this, days)
         WidgetUpdater.updateAll(this)
-        Toast.makeText(this, "Сохранено, виджет обновлён", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, R.string.saved_done, Toast.LENGTH_SHORT).show()
         finish()
+    }
+
+    private fun validate(): ValidationError? {
+        for (day in days) {
+            for ((index, lesson) in day.lessons.withIndex()) {
+                val place = "${DAY_NAMES[day.day - 1]} · ${index + 1}"
+                if (!TIME_REGEX.matches(lesson.start) || !TIME_REGEX.matches(lesson.end)) {
+                    return ValidationError(
+                        day.day,
+                        "$place: проверьте время ${lesson.start} – ${lesson.end} (формат 08:30)"
+                    )
+                }
+            }
+
+            // Конец раньше начала — разрешённый урок до следующего дня,
+            // поэтому пересечения проверяем только среди «обычных» уроков.
+            val normal = day.lessons.filter { minutes(it.end) > minutes(it.start) }
+                .sortedBy { minutes(it.start) }
+            for (i in 1 until normal.size) {
+                if (minutes(normal[i].start) < minutes(normal[i - 1].end)) {
+                    val place = day.lessons.indexOf(normal[i]) + 1
+                    return ValidationError(
+                        day.day,
+                        "${DAY_NAMES[day.day - 1]} · $place: уроки пересекаются по времени"
+                    )
+                }
+            }
+        }
+        return null
+    }
+
+    private fun markInvalidRows() {
+        rows.forEach { row ->
+            val start = row.start.text.toString().trim()
+            val end = row.end.text.toString().trim()
+            val invalid = !TIME_REGEX.matches(start) || !TIME_REGEX.matches(end)
+            val background = if (invalid) R.drawable.field_error_bg else R.drawable.field_bg
+            row.name.setBackgroundResource(background)
+            row.start.setBackgroundResource(background)
+            row.end.setBackgroundResource(background)
+        }
+    }
+
+    private fun minutes(value: String): Int {
+        val parts = value.split(":")
+        return parts[0].toInt() * 60 + parts[1].toInt()
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()

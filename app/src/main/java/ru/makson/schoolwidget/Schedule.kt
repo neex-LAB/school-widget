@@ -12,7 +12,7 @@ object ScheduleStore {
     private const val PREFS_NAME = "school_widget"
     private const val KEY_DAYS = "days_json"
 
-    // Timetable transcribed from the "Моя школа" screenshots (Максим Фелькер).
+    // Расписание, введённое пользователем вручную.
     // Bell schedule: 09:00-09:40, 09:55-10:35, 10:55-11:35, 11:50-12:30,
     //                12:45-13:25, 13:35-14:15, 14:20-15:00.
     private val demoDays: List<DaySchedule> = listOf(
@@ -76,7 +76,7 @@ object ScheduleStore {
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_DAYS, json)
-            .apply()
+            .commit()
     }
 
     private fun encode(days: List<DaySchedule>): JSONObject {
@@ -103,6 +103,7 @@ object ScheduleStore {
         for (i in 0 until array.length()) {
             val obj = array.getJSONObject(i)
             val day = obj.optInt("day", 1)
+            if (day !in 1..7 || result.any { it.day == day }) continue
             val lessons = mutableListOf<Lesson>()
             val lessonsArray = obj.optJSONArray("lessons")
             if (lessonsArray != null) {
