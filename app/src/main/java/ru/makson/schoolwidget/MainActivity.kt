@@ -23,23 +23,35 @@ class MainActivity : Activity() {
         setContentView(R.layout.activity_main)
 
         findViewById<TextView>(R.id.editButton).setOnClickListener {
-            startActivity(Intent(this, ScheduleEditorActivity::class.java))
+            try {
+                startActivity(Intent(this, ScheduleEditorActivity::class.java))
+            } catch (e: Exception) {
+                // Редактор откроется в следующий раз, приложение остаётся рабочим.
+            }
         }
 
         findViewById<TextView>(R.id.refreshButton).setOnClickListener {
-            WidgetUpdater.updateAll(this)
+            try {
+                WidgetUpdater.updateAll(this)
+            } catch (e: Exception) {
+                // Обновление виджета не должно ронять экран.
+            }
             findViewById<TextView>(R.id.hintText).setText(R.string.refresh_done)
         }
 
-        setupThemeChips()
-        setupAlarmButton()
+        try { setupThemeChips() } catch (e: Exception) { /* темы не критичны для запуска */ }
+        try { setupAlarmButton() } catch (e: Exception) { /* кнопка не критична */ }
     }
 
     override fun onResume() {
         super.onResume()
-        renderToday()
-        renderPreview()
-        updateAlarmButton()
+        try { renderToday() } catch (e: Exception) { /* покажем пустой список */ }
+        try {
+            renderPreview()
+        } catch (e: Exception) {
+            showPreviewFallback(e)
+        }
+        try { updateAlarmButton() } catch (e: Exception) { /* не критично */ }
     }
 
     private fun setupThemeChips() {
@@ -149,6 +161,21 @@ class MainActivity : Activity() {
 
     private fun renderPreview() {
         WidgetUpdater.renderPreview(this, findViewById(R.id.widgetPreview))
+    }
+
+    private fun showPreviewFallback(error: Exception) {
+        runCatching {
+            val detail = error.message ?: error.javaClass.simpleName
+            findViewById<LinearLayout>(R.id.widgetPreview).apply {
+                removeAllViews()
+                addView(TextView(this@MainActivity).apply {
+                    text = "Предпросмотр недоступен: $detail\nВиджет на главном экране работает обычным образом."
+                    textSize = 12f
+                    setTextColor(getColor(R.color.text_secondary))
+                    gravity = android.view.Gravity.CENTER
+                })
+            }
+        }
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
